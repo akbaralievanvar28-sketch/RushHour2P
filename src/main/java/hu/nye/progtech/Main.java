@@ -17,7 +17,13 @@ public class Main {
         Scanner scanner = new Scanner(System.in);
         GameEngine engine = new GameEngine();
         DatabaseManager db = new DatabaseManager(DB_URL);
-
+        System.out.print("Enter your name: ");
+        String playerName = scanner.nextLine().trim();
+        while (playerName.isEmpty()) {
+            System.out.print("Enter your name: ");
+            playerName = scanner.nextLine().trim();
+        }
+        System.out.println("Welcome, " + playerName + "!");
         Board board = (args.length > 0)
                 ? engine.loadBoardFromFile(args[0])
                 : engine.createDefaultBoard();
@@ -36,7 +42,7 @@ public class Main {
 
             String choice = scanner.nextLine().trim();
             switch (choice) {
-                case "1" -> playGame(scanner, engine, new Board(board));
+                case "1" -> playGame(scanner, engine, new Board(board), playerName);
                 case "2" -> board = editBoard(scanner, board);
                 case "3" -> {
                     System.out.print("Enter save name: ");
@@ -64,14 +70,14 @@ public class Main {
         }
     }
 
-    private static void playGame(Scanner scanner, GameEngine engine, Board gameBoard) {
+    private static void playGame(Scanner scanner, GameEngine engine, Board gameBoard, String playerName) {
         while (true) {
             System.out.println("\n--- CURRENT BOARD ---");
             gameBoard.printBoard();
 
             char winner = gameBoard.checkWinner();
             if (winner != '.') {
-                System.out.println(winner == 'A' ? "YOU WIN! Hero Car A exited!" : "BOT WINS! Hero Car B exited!");
+                System.out.println(winner == 'A' ? playerName + " wins! Hero Car A exited!" : "BOT WINS! Hero Car B exited!");
                 return;
             }
 
@@ -99,7 +105,7 @@ public class Main {
 
             if (gameBoard.checkWinner() == 'A') {
                 gameBoard.printBoard();
-                System.out.println("YOU WIN! Hero Car A exited!");
+                System.out.println(playerName + " wins! Hero Car A exited!");
                 return;
             }
 
