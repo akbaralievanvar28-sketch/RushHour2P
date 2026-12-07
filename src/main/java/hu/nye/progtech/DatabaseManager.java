@@ -4,6 +4,8 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.sql.*;
+import java.util.ArrayList;
+import java.util.List;
 
 /**
  * Handles saving and loading edited game boards using a local SQLite database via JDBC.
@@ -27,14 +29,62 @@ public class DatabaseManager {
                 "name TEXT PRIMARY KEY, rows INTEGER, cols INTEGER)";
         String createVehicles = "CREATE TABLE IF NOT EXISTS vehicles (" +
                 "board_name TEXT, id TEXT, row INTEGER, col INTEGER, length INTEGER, horizontal INTEGER)";
+        String createPlayers = "CREATE TABLE IF NOT EXISTS players (" +
+                "name TEXT PRIMARY KEY, wins INTEGER)";
 
         try (Connection conn = DriverManager.getConnection(dbUrl);
              Statement stmt = conn.createStatement()) {
             stmt.execute(createBoards);
             stmt.execute(createVehicles);
+            stmt.execute(createPlayers);
         } catch (SQLException e) {
             logger.error("Database initialization failed", e);
         }
+    }
+
+    /**
+     * Records one win for the player.
+     *
+     * @param playerName name of the winning player
+     */
+    public void recordWin(String playerName) {
+        String sql = "INSERT INTO players(name, wins) VALUES(?, 1) " +
+                "ON CONFLICT(name) DO UPDATE SET wins = wins + 1";
+
+        try (Connection conn = DriverManager.getConnection(dbUrl);
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setString(1, playerName);
+            ps.executeUpdate();
+            logger.info("Recorded win for player '{}'.", playerName);
+        } catch (SQLException e) {
+            logger.error("Failed to record win for '{}'", playerName, e);
+        }
+    }
+
+    /**
+     * Retrieves the top players sorted by wins descending and then by name ascending.
+     *
+     * @param limit maximum number of records to return
+     * @return list of PlayerScore objects
+     */
+    public List<PlayerScore> getHighScores(int limit) {
+        String sql = "SELECT name, wins FROM players " +
+                "ORDER BY wins DESC, name LIMIT ?";
+        List<PlayerScore> scores = new ArrayList<>();
+
+        try (Connection conn = DriverManager.getConnection(dbUrl);
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setInt(1, limit);
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    scores.add(new PlayerScore(rs.getString("name"), rs.getInt("wins")));
+                }
+            }
+            logger.info("Loaded {} high score entries.", scores.size());
+        } catch (SQLException e) {
+            logger.error("Failed to load high scores", e);
+        }
+        return scores;
     }
 
     /**

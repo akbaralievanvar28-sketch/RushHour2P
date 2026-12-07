@@ -1,5 +1,6 @@
 package hu.nye.progtech;
 
+import java.util.List;
 import java.util.Scanner;
 
 /**
@@ -37,12 +38,13 @@ public class Main {
             System.out.println("4. Load board from SQLite DB");
             System.out.println("5. Load board from .txt file");
             System.out.println("6. Reset to default board");
+            System.out.println("7. High scores");
             System.out.println("0. Exit");
             System.out.print("Select option: ");
 
             String choice = scanner.nextLine().trim();
             switch (choice) {
-                case "1" -> playGame(scanner, engine, new Board(board), playerName);
+                case "1" -> playGame(scanner, engine, new Board(board), playerName, db);
                 case "2" -> board = editBoard(scanner, board);
                 case "3" -> {
                     System.out.print("Enter save name: ");
@@ -61,6 +63,18 @@ public class Main {
                     board = engine.loadBoardFromFile(path);
                 }
                 case "6" -> board = engine.createDefaultBoard();
+                case "7" -> {
+                    List<PlayerScore> scores = db.getHighScores(10);
+                    System.out.println("\n--- HIGH SCORES ---");
+                    if (scores.isEmpty()) {
+                        System.out.println("No wins yet.");
+                    } else {
+                        for (int i = 0; i < scores.size(); i++) {
+                            PlayerScore s = scores.get(i);
+                            System.out.println((i + 1) + ". " + s.name() + " - " + s.wins() + " wins");
+                        }
+                    }
+                }
                 case "0" -> {
                     System.out.println("Goodbye!");
                     return;
@@ -70,13 +84,16 @@ public class Main {
         }
     }
 
-    private static void playGame(Scanner scanner, GameEngine engine, Board gameBoard, String playerName) {
+    private static void playGame(Scanner scanner, GameEngine engine, Board gameBoard, String playerName, DatabaseManager db) {
         while (true) {
             System.out.println("\n--- CURRENT BOARD ---");
             gameBoard.printBoard();
 
             char winner = gameBoard.checkWinner();
             if (winner != '.') {
+                if (winner == 'A') {
+                    db.recordWin(playerName);
+                }
                 System.out.println(winner == 'A' ? playerName + " wins! Hero Car A exited!" : "BOT WINS! Hero Car B exited!");
                 return;
             }
@@ -105,6 +122,7 @@ public class Main {
 
             if (gameBoard.checkWinner() == 'A') {
                 gameBoard.printBoard();
+                db.recordWin(playerName);
                 System.out.println(playerName + " wins! Hero Car A exited!");
                 return;
             }
