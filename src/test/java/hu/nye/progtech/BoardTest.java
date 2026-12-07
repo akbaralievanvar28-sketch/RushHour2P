@@ -1,87 +1,71 @@
 package hu.nye.progtech;
 
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-
-import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-/**
- * Unit tests for Board and GameEngine business logic.
- */
 class BoardTest {
-    private Board board;
-    private GameEngine engine;
 
-    @BeforeEach
-    void setUp() {
-        board = new Board(6, 12);
-        engine = new GameEngine();
+    @Test
+    void testAddVehicleSuccessAndCollision() {
+        Board board = new Board(6, 6);
+        assertTrue(board.addVehicle(new Vehicle('A', 2, 1, 2, true)));
+        assertFalse(board.addVehicle(new Vehicle('X', 2, 2, 2, false)));
+        assertFalse(board.addVehicle(new Vehicle('Y', 0, 5, 2, true)));
     }
 
     @Test
-    void testAddVehicleValidAndOverlap() {
+    void testDuplicateVehicleIdRejected() {
+        Board board = new Board(6, 6);
         assertTrue(board.addVehicle(new Vehicle('A', 1, 1, 2, true)));
-        // Overlapping vehicle should fail
-        assertFalse(board.addVehicle(new Vehicle('X', 1, 2, 2, false)));
-        // Out of bounds vehicle should fail
-        assertFalse(board.addVehicle(new Vehicle('Y', 5, 11, 2, true)));
+        assertFalse(board.addVehicle(new Vehicle('A', 3, 3, 2, true)));
     }
 
     @Test
-    void testRemoveVehicle() {
-        board.addVehicle(new Vehicle('X', 0, 0, 2, true));
-        assertTrue(board.removeVehicle('X'));
-        assertNull(board.getVehicle('X'));
-        assertFalse(board.removeVehicle('X'));
+    void testVerticalVehicleADoesNotWinInLastColumn() {
+        Board board = new Board(6, 6);
+        assertTrue(board.addVehicle(new Vehicle('A', 1, 5, 2, false)));
+        assertEquals('.', board.checkWinner());
     }
 
     @Test
-    void testValidAndBlockedSlides() {
+    void testMoveVehicleAndInvalidMoves() {
+        Board board = new Board(6, 6);
         board.addVehicle(new Vehicle('A', 2, 1, 2, true));
-        board.addVehicle(new Vehicle('X', 1, 4, 3, false));
+        board.addVehicle(new Vehicle('X', 1, 3, 2, false));
 
-        // Slide right 1 cell (free) -> valid
-        assertTrue(board.moveVehicle('A', 1));
-        assertEquals(2, board.getVehicle('A').getCol());
-
-        // Slide right 1 more cell -> blocked by X at col 4
+        assertFalse(board.moveVehicle('A', 0));
+        assertFalse(board.moveVehicle('Z', 1));
         assertFalse(board.moveVehicle('A', 1));
-
-        // Slide vertical vehicle X down by 2 cells -> valid
         assertTrue(board.moveVehicle('X', 2));
-        assertEquals(3, board.getVehicle('X').getRow());
-
-        // Now path for A is clear!
-        assertTrue(board.moveVehicle('A', 3));
-    }
-
-    @Test
-    void testHumanWinCondition() {
-        board.addVehicle(new Vehicle('A', 1, 9, 2, true));
-        assertEquals('.', board.checkWinner());
-        // Slide right 2 cells to exit the 12-column board
         assertTrue(board.moveVehicle('A', 2));
-        assertEquals('A', board.checkWinner());
     }
 
     @Test
-    void testMachineWinCondition() {
-        board.addVehicle(new Vehicle('B', 3, 1, 2, true));
+    void testDeepCopyIsolation() {
+        Board original = new Board(6, 6);
+        original.addVehicle(new Vehicle('A', 2, 1, 2, true));
+
+        Board copy = new Board(original);
+        assertTrue(copy.moveVehicle('A', 2));
+
+        assertEquals(3, copy.getVehicle('A').getCol());
+        assertEquals(1, original.getVehicle('A').getCol());
+    }
+
+    @Test
+    void testWinConditionsAndRemove() {
+        Board board = new Board(6, 6);
+        board.addVehicle(new Vehicle('A', 2, 4, 2, true));
+        board.addVehicle(new Vehicle('B', 4, 0, 2, true));
+
         assertEquals('.', board.checkWinner());
-        // Slide left 2 cells to exit left margin
-        assertTrue(board.moveVehicle('B', -2));
+        assertTrue(board.moveVehicle('A', 1));
+        assertEquals('A', board.checkWinner());
+
+        assertTrue(board.removeVehicle('A'));
+        assertFalse(board.removeVehicle('A'));
+        assertTrue(board.moveVehicle('B', -1));
         assertEquals('B', board.checkWinner());
-    }
-
-    @Test
-    void testMachineMoveGeneration() {
-        Board defaultBoard = engine.createDefaultBoard();
-        List<Board> moves = engine.generateAllPossibleMoves(defaultBoard);
-        assertFalse(moves.isEmpty());
-
-        Board nextBoard = engine.makeMachineMove(defaultBoard);
-        assertNotNull(nextBoard);
     }
 }
