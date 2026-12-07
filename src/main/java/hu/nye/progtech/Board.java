@@ -38,12 +38,15 @@ public class Board {
     }
 
     /**
-     * Adds a vehicle to the board if the cells are free and within bounds.
+     * Adds a vehicle to the board if the cells are free, ID is unique, and within bounds.
      *
      * @param v the vehicle to add
      * @return true if placed successfully, false otherwise
      */
     public boolean addVehicle(Vehicle v) {
+        if (getVehicle(v.getId()) != null) {
+            return false;
+        }
         char[][] grid = getGrid();
         for (int i = 0; i < v.getLength(); i++) {
             int r = v.isHorizontal() ? v.getRow() : v.getRow() + i;
@@ -140,11 +143,11 @@ public class Board {
      */
     public char checkWinner() {
         Vehicle carA = getVehicle('A');
-        if (carA != null && carA.getCol() + carA.getLength() > cols) {
+        if (carA != null && carA.isHorizontal() && carA.getCol() + carA.getLength() > cols) {
             return 'A';
         }
         Vehicle carB = getVehicle('B');
-        if (carB != null && carB.getCol() < 0) {
+        if (carB != null && carB.isHorizontal() && carB.getCol() < 0) {
             return 'B';
         }
         return '.';

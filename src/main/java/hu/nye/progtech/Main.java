@@ -44,7 +44,13 @@ public class Main {
 
             String choice = scanner.nextLine().trim();
             switch (choice) {
-                case "1" -> playGame(scanner, engine, new Board(board), playerName, db);
+                case "1" -> {
+                    if (board.getVehicle('A') == null || board.getVehicle('B') == null) {
+                        System.out.println("Board must contain both A and B.");
+                    } else {
+                        playGame(scanner, engine, new Board(board), playerName, db);
+                    }
+                }
                 case "2" -> board = editBoard(scanner, board);
                 case "3" -> {
                     System.out.print("Enter save name: ");
@@ -120,10 +126,15 @@ public class Main {
                 continue;
             }
 
-            if (gameBoard.checkWinner() == 'A') {
+            char afterMove = gameBoard.checkWinner();
+            if (afterMove == 'A') {
                 gameBoard.printBoard();
                 db.recordWin(playerName);
                 System.out.println(playerName + " wins! Hero Car A exited!");
+                return;
+            } else if (afterMove == 'B') {
+                gameBoard.printBoard();
+                System.out.println("BOT WINS! Hero Car B exited!");
                 return;
             }
 

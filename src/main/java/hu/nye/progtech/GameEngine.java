@@ -58,6 +58,10 @@ public class GameEngine {
             while ((line = br.readLine()) != null) {
                 if (line.isBlank() || line.startsWith("#")) continue;
                 String[] parts = line.trim().split("\\s+");
+                if (parts.length < 5) {
+                    logger.warn("Skipping malformed line in level file '{}': {}", filePath, line);
+                    continue;
+                }
                 char id = parts[0].charAt(0);
                 int r = Integer.parseInt(parts[1]);
                 int c = Integer.parseInt(parts[2]);
